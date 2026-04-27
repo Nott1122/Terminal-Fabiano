@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Terminal | Fabiano Lima</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      font-family: 'Courier New', 'Fira Code', monospace;
+      color: #00ff88;
+      height: 100vh;
+      /* removido overflow hidden para não cortar a barra fixa */
+    }
+    #terminal {
+      height: 100%;
+      overflow-y: auto;
+      padding: 20px 20px 70px 20px; /* espaço extra embaixo para a barra fixa */
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .linha { margin-bottom: 2px; }
+    .prompt { color: #00ff88; }
+    .comando { color: #00bcd4; font-weight: bold; }
+    .resposta { color: #ccc; margin-left: 16px; }
+    .erro { color: #ff6b6b; }
+    .easter { color: #ffe66d; }
+    .highlight { color: #ffffff; font-weight: bold; }
+    .info { color: #888; font-style: italic; }
+
+    #input-area {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      border-top: 1px solid rgba(0,255,136,0.3);
+      padding: 10px 20px;
+      background: #0a0a0f;
+      z-index: 10;
+    }
+    #prompt-simbolo {
+      color: #00ff88;
+      margin-right: 8px;
+      font-weight: bold;
+    }
+    #input-cmd {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #00bcd4;
+      font-family: inherit;
+      font-size: 0.9rem;
+      caret-color: #00ff88;
+    }
+    #input-cmd::placeholder { color: #2a5a4a; }
+
+    @media (max-width: 400px) {
+      #terminal { padding: 15px 15px 70px 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="terminal">
+    <div class="linha">
+      <span class="prompt">fabiano@dev:~$</span> <span class="comando">bem-vindo</span>
+    </div>
+    <div class="resposta">Terminal interativo de Fabiano Lima</div>
+    <div class="resposta">Digite <span class="comando">help</span> para ver os comandos disponíveis.</div>
+  </div>
+
+  <div id="input-area">
+    <span id="prompt-simbolo">fabiano@dev:~$</span>
+    <input type="text" id="input-cmd" placeholder="digite um comando..." autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+
+  <script>
+    const terminal = document.getElementById('terminal');
+    const input = document.getElementById('input-cmd');
+
+    // Tenta foco automático, mas se falhar, não faz nada (barra já está visível)
+    input.focus();
+
+    // Se o usuário tocar em qualquer lugar, foca o input (para garantir)
+    document.body.addEventListener('click', () => input.focus());
+
+    // Se começar a digitar sem foco, foca automaticamente e insere a tecla
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement !== input && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        input.focus();
+        input.value += e.key;
+        e.preventDefault();
+      }
+    });
+
+    let historico = [];
+
+    const comandos = {
+      help: () => `
+  <span class="highlight">Comandos disponíveis:</span>
+  <span class="comando">skills</span>        - Principais habilidades técnicas
+  <span class="comando">experiencia</span>   - Trajetória profissional
+  <span class="comando">contato</span>       - Como me encontrar
+  <span class="comando">docker ps</span>     - Containers rodando no momento
+  <span class="comando">git log</span>       - Histórico recente de commits
+  <span class="comando">curl api</span>      - Exemplo de chamada REST
+  <span class="comando">matrix</span>        - Surpresa
+  <span class="comando">clear</span>         - Limpa a tela`,
+
+      skills: () => `
+  <span class="highlight">Linguagens:</span> JavaScript, TypeScript, Python, Java, PHP, C#, Ruby, Go, Rust, Kotlin, SQL
+  <span class="highlight">Front-end:</span> React, Next.js, Vue, HTML5, CSS3, Tailwind
+  <span class="highlight">Back-end:</span> Node.js, Express, NestJS, REST, GraphQL
+  <span class="highlight">Banco de dados:</span> PostgreSQL, MongoDB, Redis
+  <span class="highlight">DevOps:</span> Docker, Kubernetes, CI/CD, AWS, Azure
+  <span class="highlight">Arquitetura:</span> Microsserviços, Event-driven, Clean Architecture`,
+
+      experiencia: () => `
+  <span class="highlight">15+ anos de experiência</span>
+  • Amplo domínio em Java, PHP, JavaScript, TypeScript, Python e outras linguagens
+  • Liderança técnica em times ágeis (Scrum/Kanban)
+  • Refatoração de sistemas legados com aumento de performance em 40%
+  • Migração de monolitos para microsserviços
+  • Implementação de pipelines CI/CD e testes automatizados
+  • Mentoria de desenvolvedores juniores e plenos`,
+
+      contato: () => `
+  <span class="highlight">LinkedIn:</span> <a href="https://www.linkedin.com/in/fabiano-lima-3965583b9" target="_blank" style="color:#00bcd4;">linkedin.com/in/fabiano-lima-3965583b9</a>
+  <span class="highlight">Email:</span> <a href="mailto:ccczzzuubbb@gmail.com" style="color:#00bcd4;">ccczzzuubbb@gmail.com</a>`,
+
+      'docker ps': () => `
+  <span class="highlight">CONTAINER ID   IMAGE                    STATUS          PORTS</span>
+  a1b2c3d4e5f6   node:18-alpine           Up 2 hours      0.0.0.0:3000->3000/tcp
+  b2c3d4e5f6g7   postgres:15              Up 2 hours      5432/tcp
+  c3d4e5f6g7h8   redis:7-alpine           Up 2 hours      6379/tcp
+  d4e5f6g7h8i9   nginx:stable             Up 2 hours      0.0.0.0:80->80/tcp`,
+
+      'git log': () => `
+  <span class="highlight">commit b3a2c1d (HEAD -> main)</span> feat: implementa cache com Redis reduzindo latência em 70%
+  <span class="highlight">commit c4d5e6f</span> refactor: migra autenticação para JWT com refresh token
+  <span class="highlight">commit d7e8f9a</span> fix: corrige race condition em fila de pedidos
+  <span class="highlight">commit e1f2a3b</span> test: adiciona cobertura de 95% nos serviços de pagamento`,
+
+      'curl api': () => `
+  <span class="resposta">$ curl -X GET https://api.dev/exemplo</span>
+  {
+    "status": "ok",
+    "message": "Resposta simulada de uma API REST",
+    "endpoints": ["/users", "/orders", "/products"],
+    "auth": "Bearer token JWT",
+    "cache": "Redis (TTL 60s)"
+  }`,
+
+      matrix: () => {
+        setTimeout(() => {
+          const matrixDiv = document.createElement('div');
+          matrixDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;color:#0f0;font-size:1.2rem;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.8);transition:opacity 1s;';
+          matrixDiv.innerHTML = 'Seguindo o coelho branco... 🐇<br>Você é um recrutador de sorte.';
+          document.body.appendChild(matrixDiv);
+          setTimeout(() => { matrixDiv.style.opacity = '0'; setTimeout(() => matrixDiv.remove(), 1000); }, 5000);
+        }, 100);
+        return `
+  <span class="easter">Wake up, Neo... A matrix te encontrou.</span>
+  <span class="resposta">Dica: você acaba de ativar um Easter egg. Contrate-me para mais surpresas.</span>`;
+      },
+
+      clear: () => {
+        terminal.innerHTML = '';
+        return '';
+      }
+    };
+
+    function processarComando(cmd) {
+      const cmdLimpo = cmd.trim().toLowerCase();
+      if (cmdLimpo === '') return;
+
+      const linhaComando = document.createElement('div');
+      linhaComando.className = 'linha';
+      linhaComando.innerHTML = `<span class="prompt">fabiano@dev:~$</span> <span class="comando">${escapeHtml(cmd)}</span>`;
+      terminal.appendChild(linhaComando);
+
+      if (cmdLimpo in comandos) {
+        const resposta = comandos[cmdLimpo]();
+        if (cmdLimpo === 'clear') {
+          terminal.innerHTML = `
+            <div class="linha"><span class="prompt">fabiano@dev:~$</span> <span class="comando">bem-vindo</span></div>
+            <div class="resposta">Terminal interativo de Fabiano Lima</div>
+            <div class="resposta">Digite <span class="comando">help</span> para ver os comandos disponíveis.</div>`;
+        } else if (resposta) {
+          const div = document.createElement('div');
+          div.className = 'resposta';
+          div.innerHTML = resposta;
+          terminal.appendChild(div);
+        }
+      } else {
+        const div = document.createElement('div');
+        div.className = 'erro';
+        div.innerHTML = `Comando não encontrado: <span class="comando">${escapeHtml(cmd)}</span>. Digite <span class="comando">help</span> para ver as opções.`;
+        terminal.appendChild(div);
+      }
+
+      terminal.scrollTop = terminal.scrollHeight;
+      historico.push(cmd);
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const cmd = input.value;
+        input.value = '';
+        processarComando(cmd);
+      }
+    });
+  </script>
+</body>
+</html>
